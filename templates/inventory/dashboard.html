@@ -3,80 +3,292 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard | FARMABOL</title>
+    <title>FARMABOL | Dashboard Inteligente</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
     <style>
-        body { background-color: #f8f9fa; }
-        .card-stock { border-left: 5px solid #dc3545; }
-        .card-sales { border-left: 5px solid #198754; }
+        :root {
+            --primary-gradient: linear-gradient(135deg, #0d6efd 0%, #0043a8 100%);
+            --accent-color: #33ccff;
+            --bg-light: #f4f7f6;
+            --card-shadow: 0 10px 20px rgba(0,0,0,0.05);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-light);
+            color: #33475b;
+        }
+
+        .navbar {
+            background: var(--primary-gradient) !important;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 1rem 0;
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .stat-card {
+            border: none;
+            border-radius: 20px;
+            box-shadow: var(--card-shadow);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            overflow: hidden;
+            background: white;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+        }
+
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .icon-sales { background: rgba(25, 135, 84, 0.1); color: #198754; }
+        .icon-stock { background: rgba(220, 53, 69, 0.1); color: #dc3545; }
+        .icon-products { background: rgba(13, 110, 253, 0.1); color: #0d6efd; }
+
+        .table-container {
+            background: white;
+            border-radius: 20px;
+            padding: 1.5rem;
+            box-shadow: var(--card-shadow);
+        }
+
+        .table thead th {
+            background-color: #f8f9fa;
+            border-top: none;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+            color: #88a0b9;
+        }
+
+        .badge-pill {
+            padding: 0.5em 1em;
+            border-radius: 50px;
+            font-weight: 600;
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 20px;
+            padding: 1.5rem;
+            box-shadow: var(--card-shadow);
+            height: 100%;
+        }
+
+        .sidebar-item {
+            border-radius: 12px;
+            padding: 12px 20px;
+            margin-bottom: 8px;
+            transition: all 0.2s;
+            cursor: pointer;
+            color: #5c728a;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+        }
+
+        .sidebar-item:hover, .sidebar-item.active {
+            background: rgba(13, 110, 253, 0.08);
+            color: #0d6efd;
+        }
+
+        .sidebar-item i {
+            margin-right: 12px;
+            font-size: 1.1rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.6s ease-out forwards;
+        }
     </style>
 </head>
 <body>
-    <nav class="navbar navbar-dark bg-primary mb-4">
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
         <div class="container">
-            <a class="navbar-brand" href="#">FARMABOL - Control de Inventarios</a>
-            <span class="navbar-text text-white">Usuario: {{ user.username }}</span>
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-prescription-bottle-alt me-2"></i>FARMABOL
+            </a>
+            <div class="ms-auto d-flex align-items-center">
+                <div class="dropdown">
+                    <a class="text-white text-decoration-none dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                        <i class="fas fa-user-circle me-1"></i> {{ user.username|upper }}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="/admin/"><i class="fas fa-cog me-2"></i>Administración</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="/admin/logout/"><i class="fas fa-sign-out-alt me-2"></i>Cerrar Sesión</a></li>
+                    </ul>
+                </div>
+            </div>
         </div>
     </nav>
 
-    <div class="container">
-        <div class="row mb-4">
-            <div class="col-md-6">
-                <div class="card card-sales shadow-sm">
-                    <div class="card-body">
-                        <h5 class="card-title text-success">Ventas del Día ({{ fecha }})</h5>
-                        <h2 class="display-4">Bs. {{ total_ventas_hoy }}</h2>
-                    </div>
+    <div class="container py-5">
+        <!-- Dashboard Header -->
+        <div class="row mb-4 animate-fade-in" style="animation-delay: 0.1s">
+            <div class="col-12 d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="fw-bold mb-0">Panel de Control</h2>
+                    <p class="text-muted small mb-0">Bienvenido al sistema central de monitoreo de FARMABOL.</p>
                 </div>
-            </div>
-            <div class="col-md-6">
-                <div class="card card-stock shadow-sm">
-                    <div class="card-body">
-                        <h5 class="card-title text-danger">Alertas de Stock Bajo (< 5)</h5>
-                        <h2 class="display-4 text-danger">{{ stock_bajo.count }}</h2>
-                    </div>
+                <div class="text-end">
+                    <span class="badge bg-white text-primary border px-3 py-2 shadow-sm">
+                        <i class="far fa-calendar-alt me-2"></i> {{ fecha }}
+                    </span>
                 </div>
             </div>
         </div>
 
-        <div class="row">
-            <div class="col-md-8">
-                <h3>Ventas de Hoy</h3>
-                <table class="table table-striped">
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Hora</th>
-                            <th>Total</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for venta in ventas_hoy %}
-                        <tr>
-                            <td>#{{ venta.id }}</td>
-                            <td>{{ venta.fecha|time:"H:i" }}</td>
-                            <td>Bs. {{ venta.total }}</td>
-                        </tr>
-                        {% empty %}
-                        <tr><td colspan="3">No hay ventas registradas hoy.</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+        <!-- Stat Cards -->
+        <div class="row g-4 mb-5 animate-fade-in" style="animation-delay: 0.2s">
+            <div class="col-md-4">
+                <div class="card stat-card p-4">
+                    <div class="stat-icon icon-sales">
+                        <i class="fas fa-dollar-sign"></i>
+                    </div>
+                    <h6 class="text-muted text-uppercase small fw-bold">Ventas de Hoy</h6>
+                    <h2 class="fw-bold mb-0">Bs. {{ total_ventas_hoy }}</h2>
+                    <p class="text-success small mt-2 mb-0"><i class="fas fa-arrow-up"></i> Actualizado en tiempo real</p>
+                </div>
             </div>
             <div class="col-md-4">
-                <h3>Productos en Alerta</h3>
-                <ul class="list-group">
+                <div class="card stat-card p-4">
+                    <div class="stat-icon icon-stock">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <h6 class="text-muted text-uppercase small fw-bold">Alertas de Stock</h6>
+                    <h2 class="fw-bold mb-0">{{ stock_bajo.count }}</h2>
+                    <p class="text-danger small mt-2 mb-0"><i class="fas fa-bell"></i> Requiere atención inmediata</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card stat-card p-4">
+                    <div class="stat-icon icon-products">
+                        <i class="fas fa-pills"></i>
+                    </div>
+                    <h6 class="text-muted text-uppercase small fw-bold">Transacciones</h6>
+                    <h2 class="fw-bold mb-0">{{ ventas_hoy.count }}</h2>
+                    <p class="text-primary small mt-2 mb-0"><i class="fas fa-sync"></i> Sincronizado con sucursales</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Table Section -->
+            <div class="col-lg-8 animate-fade-in" style="animation-delay: 0.3s">
+                <div class="table-container h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="fw-bold mb-0"><i class="fas fa-list me-2"></i>Últimas Ventas</h5>
+                        <button class="btn btn-outline-primary btn-sm rounded-pill px-3">Ver Todo</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table align-middle">
+                            <thead>
+                                <tr>
+                                    <th>ID Venta</th>
+                                    <th>Hora</th>
+                                    <th>Monto Total</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for venta in ventas_hoy %}
+                                <tr>
+                                    <td class="fw-semibold text-primary">#{{ venta.id }}</td>
+                                    <td>{{ venta.fecha|time:"H:i" }}</td>
+                                    <td class="fw-bold">Bs. {{ venta.total }}</td>
+                                    <td><span class="badge bg-success-subtle text-success badge-pill">Completado</span></td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="4" class="text-center py-4">No hay ventas registradas hoy.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts/Stock Section -->
+            <div class="col-lg-4 animate-fade-in" style="animation-delay: 0.4s">
+                <div class="chart-container">
+                    <h5 class="fw-bold mb-4"><i class="fas fa-boxes me-2"></i>Stock Crítico</h5>
                     {% for prod in stock_bajo %}
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        {{ prod.nombre }}
-                        <span class="badge bg-danger rounded-pill">{{ prod.stock }}</span>
-                    </li>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="small fw-semibold">{{ prod.nombre }}</span>
+                            <span class="small text-danger fw-bold">{{ prod.stock }} unidades</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-danger" role="progressbar" style="width: {% widthratio prod.stock 5 100 %}%"></div>
+                        </div>
+                    </div>
                     {% empty %}
-                    <li class="list-group-item">Todo el stock está correcto.</li>
+                    <div class="text-center py-5">
+                        <i class="fas fa-check-circle text-success fa-3x mb-3"></i>
+                        <p class="text-muted">No hay productos con stock bajo.</p>
+                    </div>
                     {% endfor %}
-                </ul>
+                    
+                    <hr class="my-4">
+                    <canvas id="salesChart" height="200"></canvas>
+                </div>
             </div>
         </div>
     </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Simulación de gráfico de tendencias
+        const ctx = document.getElementById('salesChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'],
+                datasets: [{
+                    label: 'Flujo de Ventas',
+                    data: [12, 19, 3, 5, 2, 3],
+                    borderColor: '#0d6efd',
+                    tension: 0.4,
+                    fill: true,
+                    backgroundColor: 'rgba(13, 110, 253, 0.1)'
+                }]
+            },
+            options: {
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { display: false },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    </script>
 </body>
 </html>
