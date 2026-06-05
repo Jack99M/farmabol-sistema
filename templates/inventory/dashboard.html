@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | FARMABOL</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .card-stock { border-left: 5px solid #dc3545; }
+        .card-sales { border-left: 5px solid #198754; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-dark bg-primary mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="#">FARMABOL - Control de Inventarios</a>
+            <span class="navbar-text text-white">Usuario: {{ user.username }}</span>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card card-sales shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title text-success">Ventas del Día ({{ fecha }})</h5>
+                        <h2 class="display-4">Bs. {{ total_ventas_hoy }}</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card card-stock shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title text-danger">Alertas de Stock Bajo (< 5)</h5>
+                        <h2 class="display-4 text-danger">{{ stock_bajo.count }}</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-8">
+                <h3>Ventas de Hoy</h3>
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Hora</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for venta in ventas_hoy %}
+                        <tr>
+                            <td>#{{ venta.id }}</td>
+                            <td>{{ venta.fecha|time:"H:i" }}</td>
+                            <td>Bs. {{ venta.total }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="3">No hay ventas registradas hoy.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="col-md-4">
+                <h3>Productos en Alerta</h3>
+                <ul class="list-group">
+                    {% for prod in stock_bajo %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        {{ prod.nombre }}
+                        <span class="badge bg-danger rounded-pill">{{ prod.stock }}</span>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item">Todo el stock está correcto.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
